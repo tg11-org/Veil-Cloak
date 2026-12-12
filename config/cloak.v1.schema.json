@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cloak configuration (cloak.toml), schema version 1",
+  "type": "object",
+  "properties": {
+    "dns": {
+      "$ref": "#/$defs/Dns"
+    },
+    "interface": {
+      "$ref": "#/$defs/Interface"
+    },
+    "peer": {
+      "$ref": "#/$defs/Peer"
+    },
+    "protection": {
+      "$ref": "#/$defs/Protection",
+      "default": {
+        "allow_lan": false,
+        "kill_switch": true,
+        "restore_network_on_disconnect": true
+      }
+    },
+    "schema_version": {
+      "description": "Must be 1.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "interface",
+    "peer",
+    "dns"
+  ],
+  "$defs": {
+    "Dns": {
+      "type": "object",
+      "properties": {
+        "block_other_dns": {
+          "description": "Block conventional DNS (port 53) to any other server.",
+          "type": "boolean",
+          "default": true
+        },
+        "servers": {
+          "description": "DNS servers, normally Umbra. Each must be loopback or inside the tunnel.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "ip"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "servers"
+      ]
+    },
+    "Interface": {
+      "type": "object",
+      "properties": {
+        "addresses": {
+          "description": "This device's addresses inside the tunnel.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mtu": {
+          "type": "integer",
+          "format": "uint16",
+          "default": 1420,
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "name": {
+          "description": "Name of the tunnel interface, at most 15 characters.",
+          "type": "string",
+          "default": "veil0"
+        },
+        "private_key_file": {
+          "description": "File that holds the WireGuard private key. Keys never go in this file.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "addresses",
+        "private_key_file"
+      ]
+    },
+    "Peer": {
+      "description": "The Relay gateway.",
+      "type": "object",
+      "properties": {
+        "allowed_ips": {
+          "description": "Networks to route through the tunnel. Full tunnel uses 0.0.0.0/0 and ::/0.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "endpoint": {
+          "description": "Gateway address. An IP address, because resolving a name would need\nDNS before the tunnel exists.",
+          "type": "string"
+        },
+        "persistent_keepalive": {
+          "description": "Seconds between keepalive packets. 0 turns them off.",
+          "type": "integer",
+          "format": "uint16",
+          "default": 0,
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "public_key": {
+          "description": "WireGuard public key, in base64.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "public_key",
+        "endpoint",
+        "allowed_ips"
+      ]
+    },
+    "Protection": {
+      "type": "object",
+      "properties": {
+        "allow_lan": {
+          "description": "Keep the local network reachable while the kill switch is active.",
+          "type": "boolean",
+          "default": false
+        },
+        "kill_switch": {
+          "description": "Block traffic outside the tunnel whenever the tunnel is not up.",
+          "type": "boolean",
+          "default": true
+        },
+        "restore_network_on_disconnect": {
+          "description": "Restore the previous network settings after an intentional disconnect.",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -282,7 +282,7 @@ class Cable:
         with open(self.path, "w") as out, open(self.errors, "w") as err:
             self.process = subprocess.Popen(
                 [*ns("isp"), "tcpdump", "-i", "cable0", "-Q", "in", "-nn", "-t", "-l",
-                 "--immediate-mode", "ip or ip6"], stdout=out, stderr=err)
+                 "-B", "32768", "--immediate-mode", "ip or ip6"], stdout=out, stderr=err)
         wait_for(lambda: "listening on" in self.errors.read_text(), "tcpdump")
         return self
 
@@ -345,7 +345,7 @@ class Connection(CloakTest):
     def test_chatter_is_visible_without_protection(self):
         # Proves that the capture would show a leak of each kind.
         with Cable() as cable:
-            time.sleep(1)
+            time.sleep(0.3)
         text = "\n".join(cable.leaks)
         for expected in (r"> 10\.0\.1\.1\.53: ", r"> 198\.18\.0\.80\.4433: UDP",
                          r"> 198\.18\.0\.80\.4433: Flags", r"> 2001:db8:80::80\.4433: UDP",

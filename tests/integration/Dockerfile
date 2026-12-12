@@ -1,0 +1,16 @@
+# Test image for the leak tests (tests/integration/run.py).
+FROM rust:1-bookworm AS build
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+RUN cargo build --release --locked
+
+FROM debian:bookworm-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      wireguard-tools nftables iproute2 iputils-ping procps tcpdump python3 \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=build /src/target/release/veil-cloak /usr/bin/
+ENV VEIL_TEST_CONTAINER=1
+COPY tests/integration /integration
+ENTRYPOINT ["python3", "/integration/run.py"]

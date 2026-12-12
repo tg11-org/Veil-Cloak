@@ -1,5 +1,5 @@
 # Example Cloak configuration: a full tunnel with the kill switch on.
-# `veil-cloak check` validates this file. Tunnels arrive in Phase 2.
+# `veil-cloak check` validates this file. `veilrelay peer add` writes one for you.
 
 schema_version = 1
 

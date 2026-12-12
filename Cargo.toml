@@ -1,6 +1,6 @@
 [package]
 name = "veil-cloak"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Cloak: the client and tunnel engine of the Veil suite"
 repository = "https://github.com/tg11-org/Veil-Cloak"

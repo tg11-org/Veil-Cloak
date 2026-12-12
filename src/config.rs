@@ -93,6 +93,11 @@ pub struct Dns {
     /// Block conventional DNS (port 53) to any other server.
     #[serde(default = "default_true")]
     pub block_other_dns: bool,
+    /// User that runs a resolver on this device, such as "veil-umbra". Needed
+    /// when a loopback server is listed, so that the resolver itself may send
+    /// DNS queries. They still have to use the tunnel.
+    #[serde(default)]
+    pub local_resolver_user: Option<String>,
 }
 
 fn default_true() -> bool {
@@ -140,7 +145,7 @@ impl Config {
             (1280..=9000).contains(&interface.mtu),
             "interface.mtu must be between 1280 and 9000"
         );
-        check_public_key(&self.peer.public_key).context("peer.public_key")?;
+        check_key(&self.peer.public_key).context("peer.public_key")?;
         ensure!(self.peer.endpoint.port() != 0, "peer.endpoint needs a port");
         ensure!(
             !self.peer.allowed_ips.is_empty(),
@@ -153,6 +158,16 @@ impl Config {
                 "DNS server {server} is outside the tunnel, so queries to it would leak"
             );
         }
+        if let Some(user) = &self.dns.local_resolver_user {
+            check_user_name(user).context("dns.local_resolver_user")?;
+        }
+        ensure!(
+            !self.dns.block_other_dns
+                || self.dns.local_resolver_user.is_some()
+                || !self.dns.servers.iter().any(|server| server.is_loopback()),
+            "dns.servers contains a loopback address; set dns.local_resolver_user to the user \
+             that runs this resolver, or its own queries would be blocked"
+        );
         Ok(())
     }
 
@@ -185,8 +200,19 @@ fn check_interface_name(name: &str) -> Result<()> {
     Ok(())
 }
 
+fn check_user_name(name: &str) -> Result<()> {
+    ensure!(
+        (1..=32).contains(&name.len())
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_'),
+        "{name:?} is not a valid user name"
+    );
+    Ok(())
+}
+
 /// Checks that the text is the canonical base64 form of 32 bytes.
-fn check_public_key(key: &str) -> Result<()> {
+pub fn check_key(key: &str) -> Result<()> {
     let body = key.strip_suffix('=').unwrap_or_default();
     ensure!(
         body.len() == 43
@@ -252,11 +278,22 @@ mod tests {
     }
 
     #[test]
+    fn local_resolver_needs_its_user() {
+        let servers = "servers = [\"10.77.0.1\", \"fd77::1\"]";
+        assert!(error_after(servers, "servers = [\"127.0.0.1\"]").contains("local_resolver_user"));
+        let user = "servers = [\"127.0.0.1\"]\nlocal_resolver_user = \"veil-umbra\"";
+        Config::parse(&EXAMPLE.replace(servers, user)).unwrap();
+        assert!(
+            error_after(servers, &user.replace("veil-umbra", "x\\\" accept")).contains("user name")
+        );
+    }
+
+    #[test]
     fn checks_public_keys() {
         let good = "xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=";
-        check_public_key(good).unwrap();
+        check_key(good).unwrap();
         for bad in ["", "abc=", &good[1..], &good.replace("8Dg=", "8Dh=")] {
-            assert!(check_public_key(bad).is_err(), "{bad}");
+            assert!(check_key(bad).is_err(), "{bad}");
         }
     }
 

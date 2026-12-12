@@ -65,7 +65,7 @@ fn wireguard_available() -> bool {
     })
 }
 
-fn in_path(program: &str) -> bool {
+pub fn in_path(program: &str) -> bool {
     // Administrative tools are often missing from an ordinary user's PATH.
     let path = std::env::var_os("PATH").unwrap_or_default();
     std::env::split_paths(&path)

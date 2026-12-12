@@ -43,6 +43,14 @@
           "type": "boolean",
           "default": true
         },
+        "local_resolver_user": {
+          "description": "User that runs a resolver on this device, such as \"veil-umbra\". Needed\nwhen a loopback server is listed, so that the resolver itself may send\nDNS queries. They still have to use the tunnel.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
         "servers": {
           "description": "DNS servers, normally Umbra. Each must be loopback or inside the tunnel.",
           "type": "array",

@@ -10,6 +10,8 @@ cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
 ```
 
+Changes to network settings also need a test in `tests/integration/run.py`. Run the suite with `scripts/integration-test.sh`, which needs Docker and a kernel with WireGuard.
+
 The [development guide](https://github.com/tg11-org/Veil/blob/main/docs/development/README.md) has the conventions for all Veil repositories.
 
 Never commit private keys, credentials, query logs or packet captures from real networks.

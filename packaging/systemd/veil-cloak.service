@@ -1,0 +1,40 @@
+[Unit]
+Description=Veil Cloak (VPN tunnel and kill switch)
+Documentation=https://github.com/tg11-org/Veil-Cloak
+# Starts before any network is configured, so that nothing can leak at boot.
+DefaultDependencies=no
+After=local-fs.target systemd-sysctl.service systemd-modules-load.service
+Wants=network-pre.target
+Before=network-pre.target systemd-resolved.service
+# There is deliberately no Conflicts=shutdown.target. Traffic has to stay
+# blocked until the system is off, and the next start restores what is needed.
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/veil-cloak up --no-wait --fail-closed
+ExecReload=/usr/bin/veil-cloak reconnect
+ExecStop=/usr/bin/veil-cloak down
+
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+StateDirectory=veil-cloak
+StateDirectoryMode=0700
+# For /etc/resolv.conf, which can be a link that has to be replaced, and for
+# the settings of systemd-resolved in /run.
+ReadWritePaths=/etc /run
+ProtectHome=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+RestrictAddressFamilies=AF_NETLINK AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
